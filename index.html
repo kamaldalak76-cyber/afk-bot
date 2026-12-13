@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK Bot</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #14171c; color: #eee; font: 16px system-ui, sans-serif; }
+  main { max-width: 420px; margin: auto; }
+  label { display: block; margin: 12px 0 4px; }
+  input, button { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #3a404b; font-size: 16px; }
+  input { background: #1f242c; color: #eee; }
+  button { margin-top: 12px; border: 0; font-weight: 700; color: #fff; background: #2e9e4f; }
+  #stop { background: #c0392b; }
+  #status { margin: 16px 0 8px; font-weight: 700; }
+  pre { background: #0b0d10; padding: 10px; border-radius: 8px; height: 220px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Minecraft AFK Bot</h1>
+  <label for="webPassword">Website password</label>
+  <input id="webPassword" type="password">
+  <label for="name">Bot name</label>
+  <input id="name" maxlength="16" autocapitalize="off">
+  <label for="server">Server IP (add :port if needed)</label>
+  <input id="server" placeholder="play.example.com:25565" autocapitalize="off">
+  <label for="password">Server login password (for /register and /login)</label>
+  <input id="password" type="password" placeholder="at least 6 characters">
+  <button id="start">Start bot</button>
+  <button id="stop">Turn off</button>
+  <div id="status">Status: -</div>
+  <pre id="log"></pre>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fields = ['webPassword', 'name', 'server', 'password'];
+  fields.forEach((f) => {
+    try { $(f).value = localStorage.getItem(f) || ''; } catch (e) {}
+    $(f).oninput = () => { try { localStorage.setItem(f, $(f).value); } catch (e) {} };
+  });
+
+  async function call(url) {
+    const body = {};
+    fields.forEach((f) => body[f] = $(f).value);
+    try {
+      const res = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
+      const data = await res.json();
+      if (data.error) { $('status').textContent = 'Error: ' + data.error; return false; }
+      $('status').textContent = 'Status: ' + data.status;
+      $('log').textContent = data.logs.slice().reverse().join('\n');
+      return true;
+    } catch (e) {
+      $('status').textContent = 'Cannot reach the server';
+      return false;
+    }
+  }
+
+  $('start').onclick = () => call('/start');
+  $('stop').onclick = () => call('/stop');
+  setInterval(() => { if ($('webPassword').value) call('/status'); }, 4000);
+</script>
+</body>
+</html>
